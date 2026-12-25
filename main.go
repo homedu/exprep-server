@@ -2,11 +2,11 @@ package main
 
 import (
 	"context"
+	_ "embed"
 	"encoding/json"
 	"fmt"
 	"log"
 	"maps"
-	"os"
 	"os/signal"
 	"slices"
 	"syscall"
@@ -17,6 +17,9 @@ import (
 	natsmgr "github.com/homedu/nats-service-manager"
 	"github.com/nats-io/nats.go"
 )
+
+//go:embed nats-sub.json
+var CFG_NATS_SUB []byte
 
 func must(err error) {
 	if err != nil {
@@ -68,19 +71,19 @@ func main() {
 
 	//////////////////////////////////////////////////////////////
 
-	ns, err := os.ReadFile("./config/nats-sub.json")
-	if err != nil {
-		fmt.Println("读取config/nats-sub.json文件失败:", err)
-		return
-	}
+	// ns, err := os.ReadFile("./nats-sub.json")
+	// if err != nil {
+	// 	fmt.Println("读取config/nats-sub.json文件失败:", err)
+	// 	return
+	// }
 
-	var raw M
-	if err := json.Unmarshal(ns, &raw); err != nil {
+	var mCfgNatsSub M
+	if err := json.Unmarshal(CFG_NATS_SUB, &mCfgNatsSub); err != nil {
 		fmt.Println("解析文件失败:", err)
 		return
 	}
 
-	SUBJECTS, err := AnysToStrs(slices.Collect(maps.Values(raw)))
+	SUBJECTS, err := AnysToStrs(slices.Collect(maps.Values(mCfgNatsSub)))
 	if !EqualIgnoreOrder(SUBJECTS, mgr.Subjects()) {
 		d1 := Difference(SUBJECTS, mgr.Subjects())
 		b1, _ := json.MarshalIndent(d1, "", "  ")
@@ -96,8 +99,13 @@ func main() {
 
 	//////////////////////////////////////////////////////////////
 
-	subInfoSvr := startSubInfoServer(":8081")
+	subInfoSvr := startSubInfoServer(":8081", mCfgNatsSub)
+	log.Println("GET  http://localhost:8081/cfg/subjects")
+
 	uploadSvr := startUploadServer(":8082")
+	log.Println("POST http://localhost:8082/api/upload/image")
+	log.Println("POST http://localhost:8082/api/upload/video")
+	log.Println("GET  http://localhost:8082/download/{file}")
 
 	//////////////////////////////////////////////////////////////
 

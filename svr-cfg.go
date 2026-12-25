@@ -9,7 +9,7 @@ import (
 	. "github.com/homedu/exprep/server/utils"
 )
 
-func startSubInfoServer(addr string) *http.Server {
+func startSubInfoServer(addr string, mSubInfo M) *http.Server {
 	mux := http.NewServeMux()
 
 	// mux.HandleFunc("GET /hello", func(w http.ResponseWriter, r *http.Request) {
@@ -34,7 +34,7 @@ func startSubInfoServer(addr string) *http.Server {
 	// })
 
 	mux.HandleFunc("GET /cfg/subjects", func(w http.ResponseWriter, r *http.Request) {
-		WriteJSON(w, http.StatusOK, FromJSONFile("./config/nats-sub.json"))
+		WriteJSON(w, http.StatusOK, mSubInfo)
 	})
 
 	srv := &http.Server{
