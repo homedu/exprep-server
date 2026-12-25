@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"path/filepath"
 
-	. "github.com/homedu/quiz-drill-pad/server/utils"
+	. "github.com/homedu/exprep/server/utils"
 )
 
 func validateUser(data []byte, reqUser bool) (M, string, string, error) {

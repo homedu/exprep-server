@@ -1,4 +1,4 @@
-module github.com/homedu/quiz-drill-pad/server
+module github.com/homedu/exprep/server
 
 go 1.27.5
 

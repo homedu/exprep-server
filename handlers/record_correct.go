@@ -8,7 +8,7 @@ import (
 	"sort"
 	"time"
 
-	. "github.com/homedu/quiz-drill-pad/server/utils"
+	. "github.com/homedu/exprep/server/utils"
 )
 
 var mEBHS = map[int]int{

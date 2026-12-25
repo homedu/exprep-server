@@ -10,7 +10,7 @@ import (
 	"strings"
 	"uuid"
 
-	. "github.com/homedu/quiz-drill-pad/server/utils"
+	. "github.com/homedu/exprep/server/utils"
 	"github.com/nats-io/nats.go"
 )
 

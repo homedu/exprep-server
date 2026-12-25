@@ -1,7 +1,7 @@
 package handlers
 
 import (
-	. "github.com/homedu/quiz-drill-pad/server/utils"
+	. "github.com/homedu/exprep/server/utils"
 )
 
 func RecIncorrect(rec_incorrect, rec_correct, rec_blank string, idsIncorrect ...string) {

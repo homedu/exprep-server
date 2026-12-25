@@ -12,9 +12,9 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/homedu/exprep/server/handlers"
+	. "github.com/homedu/exprep/server/utils"
 	natsmgr "github.com/homedu/nats-service-manager"
-	"github.com/homedu/quiz-drill-pad/server/handlers"
-	. "github.com/homedu/quiz-drill-pad/server/utils"
 	"github.com/nats-io/nats.go"
 )
 
@@ -80,23 +80,24 @@ func main() {
 		return
 	}
 
-	TOPICS, err := AnysToStrs(slices.Collect(maps.Values(raw)))
-	if !EqualIgnoreOrder(TOPICS, mgr.Subjects()) {
-		d1 := Difference(TOPICS, mgr.Subjects())
+	SUBJECTS, err := AnysToStrs(slices.Collect(maps.Values(raw)))
+	if !EqualIgnoreOrder(SUBJECTS, mgr.Subjects()) {
+		d1 := Difference(SUBJECTS, mgr.Subjects())
 		b1, _ := json.MarshalIndent(d1, "", "  ")
-		fmt.Printf("没有注册的TOPIC: %v\n", string(b1))
+		fmt.Printf("没有注册的SUBJECT: %v\n", string(b1))
 
-		d2 := Difference(mgr.Subjects(), TOPICS)
+		d2 := Difference(mgr.Subjects(), SUBJECTS)
 		b2, _ := json.MarshalIndent(d2, "", "  ")
-		fmt.Printf("无效(不会被使用的)TOPIC: %v\n", string(b2))
+		fmt.Printf("无效(不会被使用的)SUBJECTS: %v\n", string(b2))
 	}
 
 	// fmt.Println("All Subjects:", mgr.Subjects())
-	// log.Println("registered subjects:", mgr.Subjects())
+	// log.Println("Registered Subjects:", mgr.Subjects())
 
 	//////////////////////////////////////////////////////////////
 
 	subInfoSvr := startSubInfoServer(":8081")
+	uploadSvr := startUploadServer(":8082")
 
 	//////////////////////////////////////////////////////////////
 
@@ -116,11 +117,13 @@ func main() {
 
 	// 先停止接收新的 HTTP 请求并等待在途请求完成，再关闭 mgr
 	if err := subInfoSvr.Shutdown(ctx); err != nil {
-		log.Printf("http shutdown: %v", err)
+		log.Printf("subject info server shutdown: %v", err)
 	}
-
+	if err := uploadSvr.Shutdown(ctx); err != nil {
+		log.Printf("upload server shutdown: %v", err)
+	}
 	if err := mgr.Close(ctx); err != nil {
-		log.Printf("shutdown: %v", err)
+		log.Printf("nats-mgr shutdown: %v", err)
 	}
 	log.Printf("stats: %+v", mgr.Stats())
 }

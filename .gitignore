@@ -34,6 +34,7 @@ go.work.sum
 # .vscode/
 
 *.exe
+uploads/
 server
 temp
 temp_out

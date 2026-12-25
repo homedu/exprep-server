@@ -3,7 +3,7 @@ package handlers
 import (
 	"slices"
 
-	. "github.com/homedu/quiz-drill-pad/server/utils"
+	. "github.com/homedu/exprep/server/utils"
 )
 
 func RecBlank(rec_blank, rec_correct, rec_incorrect string, idsBlank ...string) {

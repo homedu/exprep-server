@@ -1,16 +1,13 @@
 package main
 
 import (
-	"encoding/json"
 	"errors"
 	"log"
 	"net/http"
 	"time"
 
-	. "github.com/homedu/quiz-drill-pad/server/utils"
+	. "github.com/homedu/exprep/server/utils"
 )
-
-// type M map[string]any
 
 func startSubInfoServer(addr string) *http.Server {
 	mux := http.NewServeMux()
@@ -37,12 +34,12 @@ func startSubInfoServer(addr string) *http.Server {
 	// })
 
 	mux.HandleFunc("GET /cfg/subjects", func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, http.StatusOK, FromJSONFile("./config/nats-sub.json"))
+		WriteJSON(w, http.StatusOK, FromJSONFile("./config/nats-sub.json"))
 	})
 
 	srv := &http.Server{
 		Addr:         addr,
-		Handler:      mux,
+		Handler:      WithCORS(mux),
 		ReadTimeout:  5 * time.Second,
 		WriteTimeout: 10 * time.Second,
 		IdleTimeout:  60 * time.Second,
@@ -57,10 +54,4 @@ func startSubInfoServer(addr string) *http.Server {
 	}()
 
 	return srv
-}
-
-func writeJSON(w http.ResponseWriter, status int, data any) {
-	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(data)
 }
