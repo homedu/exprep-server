@@ -12,7 +12,7 @@ import (
 
 func TestAsNatsClient(t *testing.T) {
 	nc, err := nats.Connect("localhost:4222",
-		nats.Name("qdp-service"),
+		nats.Name("exprep-service"),
 		nats.MaxReconnects(-1),
 	)
 	if err != nil {

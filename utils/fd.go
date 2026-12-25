@@ -1,8 +1,10 @@
 package utils
 
 import (
+	"bufio"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -265,4 +267,68 @@ func ListSubFiles(dir string, trimExts bool, exts ...string) ([]string, error) {
 	}
 
 	return names, nil
+}
+
+func CopyFile(src, dst string) (err error) {
+	in, err := os.Open(src)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+
+	info, err := in.Stat()
+	if err != nil {
+		return err
+	}
+	if !info.Mode().IsRegular() {
+		return errors.New("source is not a regular file")
+	}
+
+	// 若目标目录还不存在，自动创建
+	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+		return err
+	}
+
+	// 沿用源文件权限创建/截断目标文件
+	out, err := os.OpenFile(dst, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, info.Mode().Perm())
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if closeErr := out.Close(); err == nil && closeErr != nil {
+			err = closeErr
+		}
+	}()
+
+	if _, err = io.Copy(out, in); err != nil {
+		return err
+	}
+	return out.Sync()
+}
+
+// FileContainsLine 检查文件中是否存在与 targetLine 完全一致的一行
+func FileContainsLine(filePath string, targetLine string) (bool, error) {
+	if err := RequireFile(filePath); err != nil {
+		return false, err
+	}
+
+	file, err := os.Open(filePath)
+	if err != nil {
+		return false, err
+	}
+	defer file.Close()
+
+	scanner := bufio.NewScanner(file)
+	for scanner.Scan() {
+		// scanner.Text() 已经自动去掉了末尾的 \n 或 \r\n
+		line := scanner.Text()
+		if strings.TrimSpace(line) == strings.TrimSpace(targetLine) {
+			return true, nil // 找到匹配行立即返回，无需继续读取剩余文件
+		}
+	}
+	// 检查扫描过程中是否发生 I/O 错误
+	if err := scanner.Err(); err != nil {
+		return false, err
+	}
+	return false, nil
 }

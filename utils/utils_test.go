@@ -7,17 +7,17 @@ import (
 )
 
 func TestColumnList(t *testing.T) {
-	col, _ := ColumnList("../../users/qmiao/quiz_bank/AZ-900.tsv", 26)
+	col, _ := ColumnList("../users/qmiao/quiz_bank/AZ-900.tsv", 26)
 	t.Log(col)
 }
 
 func TestExistsInTSV(t *testing.T) {
-	b := ExistsInTSV("../../users/qmiao/quiz_bank/AZ-900.tsv", 1, "15b4319d-fcdd-4605-ac4e-5938506d090e")
+	b := ExistsInTSV("../users/qmiao/quiz_bank/AZ-900.tsv", 1, "15b4319d-fcdd-4605-ac4e-5938506d090e")
 	t.Log(b)
 }
 
 func TestDeleteRowsByValueTSV(t *testing.T) {
-	n, err := DeleteRowsByValuesTSV("../../users/qmiao/quiz_bank/AZ-900.tsv", 2, "MS")
+	n, err := DeleteRowsByValuesTSV("../users/qmiao/quiz_bank/AZ-900.tsv", 2, "MS")
 	t.Log(n, err)
 }
 
@@ -41,4 +41,30 @@ func TestScanTSV(t *testing.T) {
 		}
 		return m[2] != "ZZZ"
 	})
+}
+
+func TestIsServiceRunning(t *testing.T) {
+	r, err := IsServiceRunning("caddy")
+	if err == nil {
+		fmt.Println(r)
+	}
+}
+
+func TestFindPIDsByName(t *testing.T) {
+	if ids, err := FindPIDsByName("nats-server"); err == nil {
+		fmt.Println(ids)
+	}
+}
+
+func TestFileContainsLine(t *testing.T) {
+	ok, err := FileContainsLine("/etc/caddy/Caddyfile", "root * /var/www/qdp_users")
+	if err != nil {
+		fmt.Println(ok, err)
+	}
+	fmt.Println(ok)
+}
+
+func TestPortListen(t *testing.T) {
+	fmt.Println(CheckLocalLinuxPorts(4222, 9222))
+	fmt.Println(CheckPorts("localhost", []int{4222, 9222}))
 }

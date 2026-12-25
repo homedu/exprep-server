@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"os/exec"
+	"path/filepath"
 	"reflect"
 	"runtime"
 	"slices"
@@ -369,4 +371,82 @@ func valueInAny(line []byte, col int, targets [][]byte) bool {
 		i++
 	}
 	return false
+}
+
+// IsServiceRunning 检查指定的 systemd 服务是否正在运行
+func IsServiceRunning(serviceName string) (bool, error) {
+	cmd := exec.Command("systemctl", "is-active", serviceName)
+	var out bytes.Buffer
+	cmd.Stdout = &out
+
+	err := cmd.Run()
+	status := strings.TrimSpace(out.String())
+
+	if err != nil {
+		// 退出码非 0 时，如果输出是 inactive / failed / activating 等，说明服务未处于运行状态，而非命令本身出错
+		if status == "inactive" || status == "failed" || status == "activating" || status == "deactivating" || status == "unknown" {
+			return false, nil
+		}
+		// 可能是 systemctl 命令不存在（如未开启 systemd 的容器或旧系统）
+		return false, err
+	}
+
+	return status == "active", nil
+}
+
+// FindPIDsByName 严格根据进程名称精确查找对应的 PID
+func FindPIDsByName(target string) ([]int, error) {
+	entries, err := os.ReadDir("/proc")
+	if err != nil {
+		return nil, err
+	}
+
+	var pids []int
+	selfPID := os.Getpid()
+
+	for _, entry := range entries {
+		if !entry.IsDir() {
+			continue
+		}
+		pid, err := strconv.Atoi(entry.Name())
+		if err != nil || pid == selfPID {
+			continue
+		}
+
+		// 1. 优先检查 /proc/<pid>/exe 软链接指向的实际二进制文件名（最准确，防篡改，支持超长名称）
+		// 注意：读取其他用户的进程 exe 可能需要 root 权限
+		exePath := filepath.Join("/proc", entry.Name(), "exe")
+		if realExe, err := os.Readlink(exePath); err == nil {
+			// 如果程序运行期间二进制文件被替换，Linux 会在路径后加上 " (deleted)"
+			cleanExe := strings.TrimSuffix(realExe, " (deleted)")
+			if filepath.Base(cleanExe) == target {
+				pids = append(pids, pid)
+				continue
+			}
+		}
+
+		// 2. 检查 /proc/<pid>/cmdline 的第一个参数（即 argv[0] 的基础文件名）
+		cmdlinePath := filepath.Join("/proc", entry.Name(), "cmdline")
+		if cmdData, err := os.ReadFile(cmdlinePath); err == nil && len(cmdData) > 0 {
+			args := strings.Split(string(bytes.TrimRight(cmdData, "\x00")), "\x00")
+			// 某些守护进程会在 argv[0] 前加 "-"（如 "-bash"）或带路径（如 "/usr/sbin/sshd"）
+			arg0 := strings.TrimPrefix(args[0], "-")
+			if filepath.Base(arg0) == target {
+				pids = append(pids, pid)
+				continue
+			}
+		}
+
+		// 3. 兜底检查 /proc/<pid>/comm（仅当目标名称不超过 15 个字符时有效）
+		if len(target) <= 15 {
+			commPath := filepath.Join("/proc", entry.Name(), "comm")
+			if commData, err := os.ReadFile(commPath); err == nil {
+				if strings.TrimSpace(string(commData)) == target {
+					pids = append(pids, pid)
+				}
+			}
+		}
+	}
+
+	return pids, nil
 }

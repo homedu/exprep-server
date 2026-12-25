@@ -12,7 +12,7 @@ import (
 
 func UserCheck(ctx context.Context, msg *nats.Msg) ([]byte, error) {
 	CHECK_USER := string(msg.Data)
-	DIR_USERS := "../users"
+	DIR_USERS := "./users"
 	users, err := ListSubDirs(DIR_USERS)
 	if err != nil {
 		return nil, err
