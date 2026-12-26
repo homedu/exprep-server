@@ -3,10 +3,21 @@ package handlers
 import (
 	"encoding/json"
 	"fmt"
+	"log"
 	"path/filepath"
 
 	. "github.com/homedu/exprep/server/utils"
 )
+
+var root_users string
+
+func init() {
+	dir_users, err := FindRelDirFromExe("users")
+	if err != nil {
+		log.Fatalf("cannot locate USERS-ROOT directory: [%s]", err)
+	}
+	root_users = dir_users
+}
 
 func validateUser(data []byte, reqUser bool) (M, string, string, error) {
 	if IsReadableScalar(data) {
@@ -28,14 +39,14 @@ func validateUser(data []byte, reqUser bool) (M, string, string, error) {
 		return nil, user, "", fmt.Errorf("invalid user name [%s]", user)
 	}
 
-	dir_user := filepath.Join("..", "users", user)
+	dir_user := filepath.Join(root_users, user)
 	if reqUser {
 		if err := RequireDir(dir_user); err != nil {
 			return nil, user, "", fmt.Errorf("USER [%s] NOT FOUND", user)
 		}
 	} else {
 		if err := EnsureDir(dir_user); err != nil {
-			return nil, user, "", fmt.Errorf("USER [%s] cannot be prepared", user)
+			return nil, user, "", fmt.Errorf("USER [%s] NOT PREPARED", user)
 		}
 	}
 
@@ -86,43 +97,69 @@ func validateUserQuiz(data []byte, reqUser, reqQuiz, reqQid bool) (M, string, st
 	qid := GetField(obj, "qid")
 	if reqQid {
 		if !IsUUID(qid) {
-			return nil, user, quiz, mPath, fmt.Errorf("INVALID QID")
-		}
-	}
-	if reqQuiz {
-		if err := RequireFile(path_quiz); err != nil {
-			return nil, user, quiz, mPath, fmt.Errorf("QUIZ [%s] file NOT FOUND for user [%s]", quiz, user)
-		}
-		if err := RequireDir(dir_quiz_ref); err != nil {
-			return nil, user, quiz, mPath, fmt.Errorf("QUIZ [%s] REFERENCE dir NOT FOUND for user [%s]", quiz, user)
-		}
-		if err := RequireDir(dir_ans_rec); err != nil {
-			return nil, user, quiz, mPath, fmt.Errorf("QUIZ [%s] ANSWER RECORD dir NOT FOUND for user [%s]", quiz, user)
-		}
-		if err := RequireFile(path_rating); err != nil {
-			return nil, user, quiz, mPath, fmt.Errorf("QUIZ [%s] RATING file NOT FOUND for user [%s]", quiz, user)
-		}
-	} else {
-		if err := EnsureFile(path_quiz); err != nil {
-			return nil, user, quiz, mPath, fmt.Errorf("QUIZ [%s] file cannot be prepared for user [%s]", quiz, user)
-		}
-		if err := EnsureDir(dir_quiz_ref); err != nil {
-			return nil, user, quiz, mPath, fmt.Errorf("QUIZ [%s] REFERENCE dir cannot be prepared for user [%s]", quiz, user)
-		}
-		if err := EnsureDir(dir_ans_rec); err != nil {
-			return nil, user, quiz, mPath, fmt.Errorf("QUIZ [%s] ANSWER RECORD dir cannot be prepared for user [%s]", quiz, user)
-		}
-		if err := EnsureFile(path_rating); err != nil {
-			return nil, user, quiz, mPath, fmt.Errorf("QUIZ [%s] RATING file cannot be prepared for user [%s]", quiz, user)
+			return nil, user, quiz, mPath, fmt.Errorf("INVALID QID [%s]", qid)
 		}
 	}
 
-	mPath["path_question_note"] = filepath.Join(dir_quiz_ref, "question_note", qid+".html")
-	mPath["path_question_prompt"] = filepath.Join(dir_quiz_ref, "question_prompt", qid+".html")
-	mPath["dir_group_ref"] = filepath.Join(dir_quiz_ref, "group_ref")
-	mPath["path_rec_correct"] = filepath.Join(dir_ans_rec, "correct.tsv")
-	mPath["path_rec_incorrect"] = filepath.Join(dir_ans_rec, "incorrect.tsv")
-	mPath["path_rec_blank"] = filepath.Join(dir_ans_rec, "blank.tsv")
+	if reqQuiz {
+		if err := RequireFile(path_quiz); err != nil {
+			return nil, user, quiz, mPath, fmt.Errorf("USER [%s] QUIZ [%s] File NOT FOUND (%v)", user, quiz, err)
+		}
+	} else {
+		if err := EnsureFile(path_quiz); err != nil {
+			return nil, user, quiz, mPath, fmt.Errorf("USER [%s] QUIZ [%s] File NOT PREPARED (%v)", user, quiz, err)
+		}
+	}
+
+	if err := EnsureDir(dir_quiz_ref); err != nil {
+		return nil, user, quiz, mPath, fmt.Errorf("USER [%s] QUIZ [%s] REFERENCE Dir NOT PREPARED (%v)", user, quiz, err)
+	}
+	if err := EnsureDir(dir_ans_rec); err != nil {
+		return nil, user, quiz, mPath, fmt.Errorf("USER [%s] QUIZ [%s] ANSWER RECORD Dir NOT PREPARED (%v)", user, quiz, err)
+	}
+	if err := EnsureFile(path_rating); err != nil {
+		return nil, user, quiz, mPath, fmt.Errorf("USER [%s] QUIZ [%s] RATING File NOT PREPARED (%v)", user, quiz, err)
+	}
+
+	///////////////////////////////////////////////////////
+
+	dir_group_ref := filepath.Join(dir_quiz_ref, "group_ref")
+	path_rec_correct := filepath.Join(dir_ans_rec, "correct.tsv")
+	path_rec_incorrect := filepath.Join(dir_ans_rec, "incorrect.tsv")
+	path_rec_blank := filepath.Join(dir_ans_rec, "blank.tsv")
+
+	mPath["dir_group_ref"] = dir_group_ref
+	mPath["path_rec_correct"] = path_rec_correct
+	mPath["path_rec_incorrect"] = path_rec_incorrect
+	mPath["path_rec_blank"] = path_rec_blank
+
+	if err := EnsureDir(dir_group_ref); err != nil {
+		return nil, user, quiz, mPath, fmt.Errorf("USER [%s] QUIZ [%s] Group Reference Dir NOT PREPARED (%v)", user, quiz, err)
+	}
+	if err := EnsureFile(path_rec_correct); err != nil {
+		return nil, user, quiz, mPath, fmt.Errorf("USER [%s] QUIZ [%s] Answer Record (Correct) File NOT PREPARED (%v)", user, quiz, err)
+	}
+	if err := EnsureFile(path_rec_incorrect); err != nil {
+		return nil, user, quiz, mPath, fmt.Errorf("USER [%s] QUIZ [%s] Answer Record (Incorrect) File NOT PREPARED (%v)", user, quiz, err)
+	}
+	if err := EnsureFile(path_rec_blank); err != nil {
+		return nil, user, quiz, mPath, fmt.Errorf("USER [%s] QUIZ [%s] Answer Record (Blank) File NOT PREPARED (%v)", user, quiz, err)
+	}
+
+	if qid != "" && SafeSegment(qid) {
+		path_question_note := filepath.Join(dir_quiz_ref, "question_note", qid+".html")
+		path_question_prompt := filepath.Join(dir_quiz_ref, "question_prompt", qid+".html")
+
+		mPath["path_question_note"] = path_question_note
+		mPath["path_question_prompt"] = path_question_prompt
+
+		if err := EnsureFile(path_question_note); err != nil {
+			return nil, user, quiz, mPath, fmt.Errorf("USER [%s] QUIZ [%s] Question Note File NOT PREPARED (%v)", user, quiz, err)
+		}
+		if err := EnsureFile(path_question_prompt); err != nil {
+			return nil, user, quiz, mPath, fmt.Errorf("USER [%s] QUIZ [%s] Question Prompt File NOT PREPARED (%v)", user, quiz, err)
+		}
+	}
 
 	return obj, user, quiz, mPath, nil
 }

@@ -79,7 +79,10 @@ func EnsureDir(dirPath string) error {
 	}
 
 	// 4. 目录不存在，递归创建（包括所有缺失的父目录）
-	return os.MkdirAll(cleaned, 0755)
+	if err := os.MkdirAll(cleaned, 0755); err != nil {
+		return fmt.Errorf("%s -- (注意: 还可能是被删除的目录文件句柄仍被占用, 导致无法新建)", err.Error())
+	}
+	return nil
 }
 
 // RequireFile 验证路径合法性（Linux 平台）；要求目标必须是已存在的文件，否则报错。
@@ -331,4 +334,65 @@ func FileContainsLine(filePath string, targetLine string) (bool, error) {
 		return false, err
 	}
 	return false, nil
+}
+
+// GetExecutablePath 返回当前可执行文件的真实路径（已解析软链接）
+func GetExecutablePath() (string, error) {
+	exePath, err := os.Executable()
+	if err != nil {
+		return "", err
+	}
+	realPath, err := filepath.EvalSymlinks(exePath)
+	if err != nil {
+		return exePath, nil
+	}
+	return realPath, nil
+}
+
+// GetExecutableDir 返回当前可执行文件所在的目录
+func GetExecutableDir() (string, error) {
+	realPath, err := GetExecutablePath()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Dir(realPath), nil
+}
+
+// GetWorkDir 返回当前进程的工作目录
+func GetWorkDir() (string, error) {
+	return os.Getwd()
+}
+
+// FindRelDirFromExe 从可执行文件所在目录往下搜索指定名称的文件夹，返回其相对路径
+func FindRelDirFromExe(targetDirName string) (string, error) {
+	exeDir, err := GetExecutableDir()
+	if err != nil {
+		return "", err
+	}
+
+	var foundAbsPath string
+	errFound := errors.New("dir found")
+
+	err = filepath.WalkDir(exeDir, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			// 遇到无权限访问的子目录时跳过，避免中断整个搜索
+			return filepath.SkipDir
+		}
+		// 排除根目录自身，只往下找子目录
+		if path != exeDir && d.IsDir() && d.Name() == targetDirName {
+			foundAbsPath = path
+			return errFound // 找到第一个即提前终止遍历
+		}
+		return nil
+	})
+
+	if err != nil && !errors.Is(err, errFound) {
+		return "", err
+	}
+	if foundAbsPath == "" {
+		return "", fmt.Errorf("未在 %s 下找到目录: %s", exeDir, targetDirName)
+	}
+
+	// 计算相对于可执行文件目录的相对路径
+	return filepath.Rel(exeDir, foundAbsPath)
 }

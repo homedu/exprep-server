@@ -28,35 +28,48 @@ func must(err error) {
 	}
 }
 
-func main() {
+func init() {
+
+	if wd, err := GetWorkDir(); err == nil {
+		if ed, err := GetExecutableDir(); err == nil {
+			if wd == ed {
+				goto NEXT
+			}
+		}
+	}
+	log.Fatalf("WorkDir must be same as ExecutableDir")
+
+NEXT:
 
 	const CADDY_SERVICE = "caddy"
 	if ok, err := IsServiceRunning(CADDY_SERVICE); err != nil || !ok {
 		log.Fatalf("[%s] service is NOT running", CADDY_SERVICE)
-		return
 	}
 
 	const CADDY_CONFIG = "/etc/caddy/Caddyfile"
 	const CADDY_HOST_ROOT = "/var/www/qdp_users"
 	if ok, err := FileContainsLine(CADDY_CONFIG, "root * "+CADDY_HOST_ROOT); err != nil || !ok {
 		log.Fatalf("caddy host root [%s] is NOT configured in [%s]", CADDY_HOST_ROOT, CADDY_CONFIG)
-		return
 	}
 
 	const NS_PROCESS = "nats-server"
 	if ids, err := FindPIDsByName(NS_PROCESS); err != nil || len(ids) == 0 {
 		log.Fatalf("[%s] process is NOT running", NS_PROCESS)
-		return
 	}
 
 	// 4222, 9222, same as configured in nats-server.conf
 	NS_PORTS := []int{4222, 9222}
 	if ok, err := CheckLocalLinuxPorts(NS_PORTS...); err != nil || !ok {
 		log.Fatalf("%s ports [%d] [%d] are NOT all listening well", NS_PROCESS, NS_PORTS[0], NS_PORTS[1])
-		return
 	}
 
-	//////////////////////////////////////////////////////////////
+	// same as above go:embed
+	if err := CopyFile("./nats-sub.json", filepath.Join(CADDY_HOST_ROOT, "/sys/nats-sub.json")); err != nil {
+		log.Fatalf("Copy nats-sub.json to Caddy HOST [%s] error: %v", CADDY_HOST_ROOT, err)
+	}
+}
+
+func main() {
 
 	nc, err := nats.Connect("localhost:4222",
 		nats.Name("exprep-service"),
@@ -100,12 +113,6 @@ func main() {
 	must(mgr.Register("answer-record", n, handlers.AnswerRecord))
 
 	//////////////////////////////////////////////////////////////
-
-	// same as above go:embed
-	if err := CopyFile("./nats-sub.json", filepath.Join(CADDY_HOST_ROOT, "/sys/nats-sub.json")); err != nil {
-		fmt.Printf("Copy nats-sub.json to Caddy HOST [%s] error: %v", CADDY_HOST_ROOT, err)
-		return
-	}
 
 	var mCfgNatsSub M
 	if err := json.Unmarshal(CFG_NATS_SUB, &mCfgNatsSub); err != nil {
