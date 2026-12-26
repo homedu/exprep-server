@@ -396,3 +396,27 @@ func FindRelDirFromExe(targetDirName string) (string, error) {
 	// 计算相对于可执行文件目录的相对路径
 	return filepath.Rel(exeDir, foundAbsPath)
 }
+
+// RemoveIfEmpty 如果指定路径的文件存在且为空文件（0 字节），则删除它；
+// 如果文件不存在、不为空，或者不是普通文件（如目录），则什么也不做。
+func RemoveIfEmpty(filePath string) error {
+	// 使用 Lstat 避免误删软链接指向的非空目标文件（如需跟随软链接可改用 os.Stat）
+	info, err := os.Lstat(filePath)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return nil // 文件不存在，什么也不做
+		}
+		return fmt.Errorf("检查文件状态失败 [%s]: %w", filePath, err)
+	}
+	// 如果是目录或非普通文件（如符号链接、设备文件），不做删除处理
+	if !info.Mode().IsRegular() {
+		return nil
+	}
+	// 只有文件大小严格为 0 字节时才执行删除
+	if info.Size() == 0 {
+		if err := os.Remove(filePath); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return fmt.Errorf("删除空文件失败 [%s]: %w", filePath, err)
+		}
+	}
+	return nil
+}

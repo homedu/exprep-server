@@ -222,6 +222,7 @@ func QuizFetch(ctx context.Context, msg *nats.Msg) ([]byte, error) {
 	}
 	opath_quiz := filepath.Join(user, "quiz_gen", quiz+".tsv")
 	opath_quiz_abs := filepath.Join(FETCH_ROOT, opath_quiz)
+	defer RemoveIfEmpty(opath_quiz_abs)
 	if err := EnsureFile(opath_quiz_abs); err != nil {
 		return nil, err
 	}
