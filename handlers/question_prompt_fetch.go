@@ -22,7 +22,6 @@ func QuestionPromptFetch(ctx context.Context, msg *nats.Msg) ([]byte, error) {
 
 	question_prompt_file := GetField(mPath, "path_question_prompt")
 	defer RemoveIfEmpty(question_prompt_file)
-
 	if err := EnsureFile(question_prompt_file); err != nil {
 		return nil, err
 	}

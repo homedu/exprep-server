@@ -22,7 +22,6 @@ func QuestionNoteFetch(ctx context.Context, msg *nats.Msg) ([]byte, error) {
 
 	question_note_file := GetField(mPath, "path_question_note")
 	defer RemoveIfEmpty(question_note_file)
-
 	if err := EnsureFile(question_note_file); err != nil {
 		return nil, err
 	}

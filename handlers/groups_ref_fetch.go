@@ -13,7 +13,10 @@ import (
 func GroupsRefFetch(ctx context.Context, msg *nats.Msg) ([]byte, error) {
 	params, _, _, mPath, err := validateUserQuiz(msg.Data, true, true, false)
 	if err != nil {
-		return nil, err
+		return ToJSON(M{
+			"status":  "fail",
+			"content": []M{},
+		}), err
 	}
 
 	group_list := GetFieldAsArray[string](params, "groups", []string{",", " ", "\n", "\t"})
