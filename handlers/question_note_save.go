@@ -26,7 +26,7 @@ func QuestionNoteSave(ctx context.Context, msg *nats.Msg) ([]byte, error) {
 	}
 
 	note := GetField(params, "note")
-	if note == "" {
+	if len(note) == 0 {
 		if os.RemoveAll(question_note_file) == nil {
 			return ToJSON(M{
 				"status": "success",

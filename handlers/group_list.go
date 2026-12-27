@@ -11,22 +11,24 @@ import (
 func GroupList(ctx context.Context, msg *nats.Msg) ([]byte, error) {
 	params, user, quiz, mPath, err := validateUserQuiz(msg.Data, true, true, false)
 	if err != nil {
-		if ContainsAll(err.Error(), "QUIZ", "NOT FOUND") {
-			return ToJSON(M{
-				"status": "fail",
-				"groups": []string{},
-				"info":   err.Error(),
-			}), nil
-		}
-		return nil, err
+		return ToJSON(M{
+			"status": "fail",
+			"groups": []string{},
+			"info":   err.Error(),
+		}), err
 	}
 
 	grp_col_no := GetField(params, "group_col_no", "3")
 	path_quiz := GetField(mPath, "path_quiz")
+	defer RemoveIfEmpty(path_quiz)
 
 	groups, err := ColumnListDist(path_quiz, AtoI0(grp_col_no))
 	if err != nil {
-		return nil, err
+		return ToJSON(M{
+			"status": "fail",
+			"groups": []string{},
+			"info":   err.Error(),
+		}), err
 	}
 
 	info := ""

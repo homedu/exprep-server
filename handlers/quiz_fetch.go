@@ -205,12 +205,14 @@ func QuizGen(quizFile, quizOutAbs string, count int, idsInc, idsExc []string) (i
 }
 
 func QuizFetch(ctx context.Context, msg *nats.Msg) ([]byte, error) {
-	params, user, quiz, mPath, err := validateUserQuiz(msg.Data, true, false, false)
+	params, user, quiz, mPath, err := validateUserQuiz(msg.Data, true, true, false)
 	if err != nil && !strings.Contains(err.Error(), "INVALID QID") {
 		return nil, err
 	}
 
 	path_quiz := GetField(mPath, "path_quiz")
+	defer RemoveIfEmpty(path_quiz)
+
 	count := GetField(params, "count", "100")
 	FETCH_ROOT := filepath.Join("/", "var", "www", "qdp_users")
 	switch runtime.GOOS {

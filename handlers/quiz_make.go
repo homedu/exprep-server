@@ -99,7 +99,7 @@ func UpsertQuestion(file string, q Question) error {
 	}
 
 	nextGroupIdx := func(group string) int {
-		if group == "" {
+		if len(group) == 0 {
 			return 0
 		}
 		if m, ok := maxIdx[group]; ok {
@@ -186,7 +186,7 @@ func QuizMake(ctx context.Context, msg *nats.Msg) ([]byte, error) {
 	}
 	path_quiz := GetField(mPath, "path_quiz")
 	qid := GetField(params, "question_id")
-	if qid == "" {
+	if len(qid) == 0 {
 		q.ID = uuid.New().String()
 		action = "created"
 	} else {

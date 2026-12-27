@@ -90,7 +90,7 @@ func RateQuestion(ctx context.Context, msg *nats.Msg) ([]byte, error) {
 	params, _, quiz, mPath, err := validateUserQuiz(msg.Data, true, true, true)
 	if err != nil {
 		if ContainsAll(err.Error(), "QUIZ", "NOT FOUND") {
-			return ToJSON("[]"), nil
+			return ToJSON([]string{}), nil
 		}
 		return nil, err
 	}
@@ -166,7 +166,7 @@ func FetchOverdueRatedIDs(ratingPath string, now time.Time) ([]string, error) {
 			continue // 缺列:id/w/dt/em 都要有(awk 里缺列的 em 为空,同样会被跳过)
 		}
 		id, wStr, dt, em := fields[0], fields[1], fields[2], fields[3]
-		if id == "" || em != "SUB" {
+		if len(id) == 0 || em != "SUB" {
 			continue
 		}
 

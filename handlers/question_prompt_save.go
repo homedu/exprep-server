@@ -26,7 +26,7 @@ func QuestionPromptSave(ctx context.Context, msg *nats.Msg) ([]byte, error) {
 	}
 
 	prompt := GetField(params, "prompt")
-	if prompt == "" {
+	if len(prompt) == 0 {
 		if os.RemoveAll(question_prompt_file) == nil {
 			return ToJSON(M{
 				"status": "success",

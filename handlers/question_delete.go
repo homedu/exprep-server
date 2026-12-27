@@ -21,6 +21,8 @@ func QuestionDelete(ctx context.Context, msg *nats.Msg) ([]byte, error) {
 	}
 
 	path_quiz := GetField(mPath, "path_quiz")
+	defer RemoveIfEmpty(path_quiz)
+
 	if n, err := DeleteRowsByValuesTSV(path_quiz, 1, qid); err != nil || n > 1 {
 		return nil, fmt.Errorf("error occurred from deleting quiz.tsv")
 	}

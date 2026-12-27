@@ -109,6 +109,8 @@ func QidPrevNext(ctx context.Context, msg *nats.Msg) ([]byte, error) {
 		return nil, err
 	}
 	path_quiz := GetField(mPath, "path_quiz")
+	defer RemoveIfEmpty(path_quiz)
+
 	qid := GetField(params, "qid")
 	now := NowS()
 	if reqQid {

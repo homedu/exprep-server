@@ -25,7 +25,7 @@ func GroupRefDelete(ctx context.Context, msg *nats.Msg) ([]byte, error) {
 
 	dir_group_ref := GetField(mPath, "dir_group_ref")
 	group := GetField(params, "group")
-	if group == "" {
+	if len(group) == 0 {
 		return ToJSON(M{
 			"status": "success",
 			"info":   "group deleted",

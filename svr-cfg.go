@@ -14,7 +14,7 @@ func startSubInfoServer(addr string, mSubInfo M) *http.Server {
 
 	// mux.HandleFunc("GET /hello", func(w http.ResponseWriter, r *http.Request) {
 	// 	name := r.URL.Query().Get("name")
-	// 	if name == "" {
+	// 	if len(name) == 0 {
 	// 		name = "world"
 	// 	}
 	// 	writeJSON(w, http.StatusOK, map[string]any{

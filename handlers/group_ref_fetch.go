@@ -16,7 +16,7 @@ func GroupRefFetch(ctx context.Context, msg *nats.Msg) ([]byte, error) {
 	}
 
 	group := GetField(params, "group")
-	if group == "" {
+	if len(group) == 0 {
 		return ToJSON(M{
 			"status":  "success",
 			"content": "",

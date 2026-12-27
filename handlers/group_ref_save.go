@@ -16,7 +16,7 @@ func GroupRefSave(ctx context.Context, msg *nats.Msg) ([]byte, error) {
 	}
 
 	group := GetField(params, "group")
-	if group == "" {
+	if len(group) == 0 {
 		return ToJSON(M{
 			"status": "success",
 			"path":   "",
@@ -27,7 +27,7 @@ func GroupRefSave(ctx context.Context, msg *nats.Msg) ([]byte, error) {
 	content := GetField(params, "content")
 	dir_group_ref := GetField(mPath, "dir_group_ref")
 	group_ref_file := filepath.Join(dir_group_ref, group+".html")
-	if content == "" {
+	if len(content) == 0 {
 		os.RemoveAll(group_ref_file)
 		return ToJSON(M{
 			"status": "success",

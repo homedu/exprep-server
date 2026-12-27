@@ -27,6 +27,8 @@ func AnswerRecord(ctx context.Context, msg *nats.Msg) ([]byte, error) {
 	ids_blank := GetFieldAsArray[string](params, "blank", seps)
 
 	path_quiz := GetField(mPath, "path_quiz")
+	defer RemoveIfEmpty(path_quiz)
+
 	rec_correct := GetField(mPath, "path_rec_correct")
 	rec_incorrect := GetField(mPath, "path_rec_incorrect")
 	rec_blank := GetField(mPath, "path_rec_blank")

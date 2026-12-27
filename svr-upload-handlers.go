@@ -203,7 +203,7 @@ func mkPostUploadHandler(uploadDir, publicBaseURL string, maxUploadBytes int64) 
 			return
 		}
 		dir := strings.TrimPrefix(path.Clean("/"+strings.ReplaceAll(dirParam, `\`, "/")), "/")
-		if dir == "" {
+		if len(dir) == 0 {
 			dir = "."
 		}
 

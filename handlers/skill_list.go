@@ -32,7 +32,7 @@ func extractSkills(path string) ([]string, error) {
 			}
 			for _, raw := range fields[i+1:] {
 				v := strings.Trim(raw, " \t")
-				if v == "" {
+				if len(v) == 0 {
 					continue
 				}
 				if _, dup := seen[v]; dup {
@@ -48,7 +48,7 @@ func extractSkills(path string) ([]string, error) {
 }
 
 func SkillList(ctx context.Context, msg *nats.Msg) ([]byte, error) {
-	_, user, quiz, mPath, err := validateUserQuiz(msg.Data, true, false, false)
+	_, user, quiz, mPath, err := validateUserQuiz(msg.Data, true, true, false)
 	if err != nil && !strings.Contains(err.Error(), "INVALID QID") {
 		return ToJSON(M{
 			"status": "fail",
@@ -57,6 +57,8 @@ func SkillList(ctx context.Context, msg *nats.Msg) ([]byte, error) {
 		}), err
 	}
 	path_quiz := GetField(mPath, "path_quiz")
+	defer RemoveIfEmpty(path_quiz)
+
 	values, err := extractSkills(path_quiz)
 	if err != nil {
 		return ToJSON(M{

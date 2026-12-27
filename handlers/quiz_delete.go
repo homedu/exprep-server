@@ -25,6 +25,8 @@ func QuizDelete(ctx context.Context, msg *nats.Msg) ([]byte, error) {
 	}
 
 	path_quiz := GetField(mPath, "path_quiz")
+	defer RemoveIfEmpty(path_quiz)
+
 	dir_quiz_ref := GetField(mPath, "dir_quiz_ref")
 	dir_ans_rec := GetField(mPath, "dir_ans_rec")
 	path_rating := GetField(mPath, "path_rating")
