@@ -2,15 +2,16 @@ package utils
 
 import (
 	"bufio"
-	"bytes"
+	"cmp"
 	"errors"
 	"fmt"
 	"io/fs"
 	"maps"
+	"math"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"reflect"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -103,66 +104,168 @@ func DeleteRowsByValuesTSV(path string, col int, first any, rest ...any) (int, e
 	return deleted, nil
 }
 
-// GroupSortTSV 调用 Miller (mlr) 处理无表头 TSV:
-//   - 按 groupCol 列的内容分组(同组记录相邻)
-//   - 组内按 sortCol 列的数值升序排序
+// GroupSortTSV 处理无表头 TSV:
+//   - 按 groupCol 列分组,组间按该列字节序升序
+//   - 组内按 sortCol 列数值升序;非数值(含空、缺列)排在数值之后,按字节序
 //
 // path: TSV 文件路径(无表头)
 // groupCol: 分组列序号,从 1 开始
 // sortCol:  组内排序依据列序号,从 1 开始
-// inPlace:  true  -> 就地修改原文件(mlr -I),返回的 rows 为 nil
+// inPlace:  true  -> 就地修改原文件(权限设为 0644),返回的 rows 为 nil
 // false -> 不改动原文件,返回排序后的行
+//
+// 各行列数可以不一致,每行内容原样保留(仅去掉行尾 \r 和空行)。
 func GroupSortTSV(path string, groupCol, sortCol int, inPlace bool) ([][]string, error) {
 	if groupCol < 1 || sortCol < 1 {
 		return nil, fmt.Errorf("列序号必须 >= 1 (groupCol=%d, sortCol=%d)", groupCol, sortCol)
 	}
-	if _, err := exec.LookPath("mlr"); err != nil {
-		return nil, fmt.Errorf("未找到 mlr,请先安装 Miller: %w", err)
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, fmt.Errorf("读取文件失败: %w", err)
 	}
 
-	args := make([]string, 0, 10)
-	if inPlace {
-		args = append(args, "-I") // 主选项,必须放在动词(sort)之前
-	}
-	args = append(args,
-		"--tsv",
-		"--implicit-tsv-header",
-		"--allow-ragged-csv-input", // 允许各行列数不一致
-		"--headerless-tsv-output",
-		"sort",
-		"-f", strconv.Itoa(groupCol),
-		"-nf", strconv.Itoa(sortCol),
-		path,
-	)
-
-	cmd := exec.Command("mlr", args...)
-	var stdout, stderr bytes.Buffer
-	cmd.Stdout = &stdout
-	cmd.Stderr = &stderr
-
-	if err := cmd.Run(); err != nil {
-		return nil, fmt.Errorf("mlr 执行失败: %w, stderr: %s", err, strings.TrimSpace(stderr.String()))
-	}
-	if err := os.Chmod(path, 0644); err != nil {
-		return nil, err
+	type key struct{ group, value string }
+	type record struct {
+		key
+		num    number
+		first  int // 相同 (group, value) 首次出现的位置
+		fields []string
 	}
 
-	// 就地模式:结果已写回原文件,stdout 为空
-	if inPlace {
-		return nil, nil
+	var records []record
+	seen := make(map[key]int)
+	for line := range strings.SplitSeq(string(data), "\n") {
+		line = strings.TrimSuffix(line, "\r")
+		if line == "" {
+			continue
+		}
+		fields := strings.Split(line, "\t")
+		k := key{column(fields, groupCol), column(fields, sortCol)}
+		first, ok := seen[k]
+		if !ok {
+			first = len(records)
+			seen[k] = first
+		}
+		records = append(records, record{k, parseNumber(k.value), first, fields})
 	}
 
-	out := strings.TrimRight(stdout.String(), "\r\n")
-	if out == "" {
-		return nil, nil
-	}
+	slices.SortStableFunc(records, func(a, b record) int {
+		if c := strings.Compare(a.group, b.group); c != 0 {
+			return c
+		}
+		if c := compareValues(a.value, a.num, b.value, b.num); c != 0 {
+			return c
+		}
+		return cmp.Compare(a.first, b.first)
+	})
 
-	lines := strings.Split(out, "\n")
-	rows := make([][]string, 0, len(lines))
-	for _, line := range lines {
-		rows = append(rows, strings.Split(strings.TrimRight(line, "\r"), "\t"))
+	rows := make([][]string, len(records))
+	for i, r := range records {
+		rows[i] = r.fields
 	}
-	return rows, nil
+	if !inPlace {
+		if len(rows) == 0 {
+			return nil, nil
+		}
+		return rows, nil
+	}
+	return nil, writeTSV(path, rows)
+}
+
+// column 返回第 n 列(从 1 开始)反转义后的值,缺列视为空串。
+func column(fields []string, n int) string {
+	if n > len(fields) {
+		return ""
+	}
+	return unescaper.Replace(fields[n-1])
+}
+
+var unescaper = strings.NewReplacer(`\\`, `\`, `\t`, "\t", `\n`, "\n", `\r`, "\r")
+
+type number struct {
+	ok, isInt bool
+	i         int64
+	f         float64
+}
+
+var (
+	decimalInt = regexp.MustCompile(`^[+-]?(0|[1-9][0-9]*)$`)
+	prefixInt  = regexp.MustCompile(`^[+-]?0([xX][0-9a-fA-F]+|[bB][01]+|[oO][0-7]+)$`)
+	decimalFlt = regexp.MustCompile(`^[+-]?(([0-9]+\.[0-9]*|\.[0-9]+)([eE][+-]?[0-9]+)?|[0-9]+[eE][+-]?[0-9]+)$`)
+)
+
+// parseNumber 按 Miller 6.11 sort -nf 的实测规则识别数值:
+// 带前导零的整数(如 010)、超出 int64 的整数、Inf、NaN 都按字符串处理。
+func parseNumber(s string) number {
+	switch {
+	case decimalInt.MatchString(s):
+		if i, err := strconv.ParseInt(s, 10, 64); err == nil {
+			return number{true, true, i, float64(i)}
+		}
+	case prefixInt.MatchString(s):
+		digits := strings.TrimLeft(s, "+-")
+		if u, err := strconv.ParseUint(digits, 0, 64); err == nil {
+			i := int64(u)
+			if s[0] == '-' {
+				i = -i
+			}
+			return number{true, true, i, float64(i)}
+		}
+	case decimalFlt.MatchString(s):
+		if f, err := strconv.ParseFloat(s, 64); err == nil && !math.IsInf(f, 0) {
+			return number{ok: true, f: f}
+		}
+	}
+	return number{}
+}
+
+func compareValues(as string, a number, bs string, b number) int {
+	switch {
+	case a.ok && b.ok:
+		if a.isInt && b.isInt {
+			return cmp.Compare(a.i, b.i)
+		}
+		return cmp.Compare(a.f, b.f)
+	case a.ok:
+		return -1
+	case b.ok:
+		return 1
+	}
+	return strings.Compare(as, bs)
+}
+
+// writeTSV 先写临时文件再改名覆盖,中途失败不会损坏原文件。
+func writeTSV(path string, rows [][]string) (err error) {
+	target, err := filepath.EvalSymlinks(path) // 保留软链接本身
+	if err != nil {
+		return err
+	}
+	tmp, err := os.CreateTemp(filepath.Dir(target), ".groupsort-*")
+	if err != nil {
+		return fmt.Errorf("创建临时文件失败: %w", err)
+	}
+	defer func() {
+		if err != nil {
+			tmp.Close()
+			os.Remove(tmp.Name())
+		}
+	}()
+
+	var out strings.Builder
+	for _, row := range rows {
+		out.WriteString(strings.Join(row, "\t"))
+		out.WriteByte('\n')
+	}
+	if _, err = tmp.WriteString(out.String()); err != nil {
+		return err
+	}
+	if err = tmp.Chmod(0644); err != nil {
+		return err
+	}
+	if err = tmp.Close(); err != nil {
+		return err
+	}
+	return os.Rename(tmp.Name(), target)
 }
 
 // ColumnsTSV 读取 TSV 文件,按 cols 指定的列(从 1 开始)取值。
