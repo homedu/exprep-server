@@ -11,10 +11,16 @@ import (
 	"github.com/nats-io/nats.go"
 )
 
+func trimAnySuffix(s string, suffixes ...string) string {
+	for _, suffix := range suffixes {
+		s = strings.TrimSuffix(s, suffix)
+	}
+	return s
+}
+
 func UserCheck(ctx context.Context, msg *nats.Msg) ([]byte, error) {
 	CHECK_USER := string(msg.Data)
-	CHECK_USER = strings.TrimSuffix(CHECK_USER, "/editor")
-	CHECK_USER = strings.TrimSuffix(CHECK_USER, "/EDITOR")
+	CHECK_USER = trimAnySuffix(CHECK_USER, "/editor", ".editor", "/EDITOR", ".EDITOR")
 
 	DIR_USERS := "./users"
 	users, err := ListSubDirs(DIR_USERS)

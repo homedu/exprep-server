@@ -14,7 +14,9 @@ var root_users string
 func init() {
 	dir_users, err := FindRelDirFromExe("users")
 	if err != nil {
-		log.Fatalf("cannot locate USERS-ROOT directory: [%s]", err)
+		log.Printf("cannot locate USERS-ROOT directory: [%s], using default: ./users", err)
+		root_users = "./users"
+		return
 	}
 	root_users = dir_users
 }

@@ -23,7 +23,7 @@ func TestUserCheck(t *testing.T) {
 
 func TestQuizList(t *testing.T) {
 	t.Chdir("..")
-	r, err := QuizList(t.Context(), &nats.Msg{Data: []byte("haolin")})
+	r, err := QuizList(t.Context(), &nats.Msg{Data: []byte("qmiao")})
 	if err != nil {
 		t.Errorf("--> %v", err)
 		return
