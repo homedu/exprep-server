@@ -8,13 +8,12 @@ import (
 	"log"
 	"maps"
 	"os/signal"
-	"path/filepath"
 	"slices"
 	"syscall"
 	"time"
 
-	"github.com/homedu/exprep/server/handlers"
-	. "github.com/homedu/exprep/server/utils"
+	"github.com/homedu/exprep/exprep-server/handlers"
+	. "github.com/homedu/exprep/exprep-server/utils"
 	natsmgr "github.com/homedu/nats-service-manager"
 	"github.com/nats-io/nats.go"
 )
@@ -47,7 +46,7 @@ NEXT:
 	}
 
 	const CADDY_CONFIG = "/etc/caddy/Caddyfile"
-	const CADDY_HOST_ROOT = "/var/www/qdp_users"
+	const CADDY_HOST_ROOT = "/var/www/exprep_users"
 	if ok, err := FileContainsLine(CADDY_CONFIG, "root * "+CADDY_HOST_ROOT); err != nil || !ok {
 		log.Fatalf("caddy host root [%s] is NOT configured in [%s]", CADDY_HOST_ROOT, CADDY_CONFIG)
 	}
@@ -64,9 +63,9 @@ NEXT:
 	}
 
 	// same as above go:embed
-	if err := CopyFile("./nats-sub.json", filepath.Join(CADDY_HOST_ROOT, "/sys/nats-sub.json")); err != nil {
-		log.Fatalf("Copy nats-sub.json to Caddy HOST [%s] error: %v", CADDY_HOST_ROOT, err)
-	}
+	// if err := CopyFile("./nats-sub.json", filepath.Join(CADDY_HOST_ROOT, "/sys/nats-sub.json")); err != nil {
+	// 	log.Fatalf("Copy nats-sub.json to Caddy HOST [%s] error: %v", CADDY_HOST_ROOT, err)
+	// }
 }
 
 func main() {

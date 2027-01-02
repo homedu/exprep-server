@@ -6,7 +6,7 @@ import (
 	"log"
 	"path/filepath"
 
-	. "github.com/homedu/exprep/server/utils"
+	. "github.com/homedu/exprep/exprep-server/utils"
 )
 
 var root_users string

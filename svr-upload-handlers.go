@@ -18,7 +18,7 @@ import (
 	"time"
 	"uuid"
 
-	. "github.com/homedu/exprep/server/utils"
+	. "github.com/homedu/exprep/exprep-server/utils"
 )
 
 // defaultMaxUploadBytes 在 maxUploadBytes <= 0 时生效

@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	. "github.com/homedu/exprep/server/utils"
+	. "github.com/homedu/exprep/exprep-server/utils"
 	"github.com/nats-io/nats.go"
 )
 

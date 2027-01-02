@@ -8,7 +8,7 @@ import (
 	"sort"
 	"time"
 
-	. "github.com/homedu/exprep/server/utils"
+	. "github.com/homedu/exprep/exprep-server/utils"
 )
 
 var mEBHS = map[int]int{

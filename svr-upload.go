@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"time"
 
-	. "github.com/homedu/exprep/server/utils"
+	. "github.com/homedu/exprep/exprep-server/utils"
 )
 
 func startUploadServer(addr string) *http.Server {

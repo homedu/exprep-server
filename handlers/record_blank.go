@@ -3,7 +3,7 @@ package handlers
 import (
 	"slices"
 
-	. "github.com/homedu/exprep/server/utils"
+	. "github.com/homedu/exprep/exprep-server/utils"
 )
 
 func RecBlank(rec_blank, rec_correct, rec_incorrect string, idsBlank ...string) {

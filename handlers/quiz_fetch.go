@@ -11,7 +11,7 @@ import (
 	"runtime"
 	"strings"
 
-	. "github.com/homedu/exprep/server/utils"
+	. "github.com/homedu/exprep/exprep-server/utils"
 	"github.com/nats-io/nats.go"
 )
 
@@ -214,7 +214,7 @@ func QuizFetch(ctx context.Context, msg *nats.Msg) ([]byte, error) {
 	defer RemoveIfEmpty(path_quiz)
 
 	count := GetField(params, "count", "100")
-	FETCH_ROOT := filepath.Join("/", "var", "www", "qdp_users")
+	FETCH_ROOT := filepath.Join("/", "var", "www", "exprep_users")
 	switch runtime.GOOS {
 	case "windows":
 		FETCH_ROOT = "./temp_out"

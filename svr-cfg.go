@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"time"
 
-	. "github.com/homedu/exprep/server/utils"
+	. "github.com/homedu/exprep/exprep-server/utils"
 )
 
 func startSubInfoServer(addr string, mSubInfo M) *http.Server {

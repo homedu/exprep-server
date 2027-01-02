@@ -57,7 +57,7 @@ func TestFindPIDsByName(t *testing.T) {
 }
 
 func TestFileContainsLine(t *testing.T) {
-	ok, err := FileContainsLine("/etc/caddy/Caddyfile", "root * /var/www/qdp_users")
+	ok, err := FileContainsLine("/etc/caddy/Caddyfile", "root * /var/www/exprep_users")
 	if err != nil {
 		fmt.Println(ok, err)
 	}

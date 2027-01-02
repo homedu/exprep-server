@@ -1,4 +1,4 @@
-module github.com/homedu/exprep/server
+module github.com/homedu/exprep/exprep-server
 
 go 1.27.5
 
