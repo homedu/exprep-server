@@ -68,3 +68,7 @@ func TestPortListen(t *testing.T) {
 	fmt.Println(CheckLocalLinuxPorts(4222, 9222))
 	fmt.Println(CheckPorts("localhost", []int{4222, 9222}))
 }
+
+func TestGetLocalIP(t *testing.T) {
+	fmt.Println(GetLocalIP())
+}

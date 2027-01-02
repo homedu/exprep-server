@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"log"
 	"testing"
 	"time"
@@ -11,7 +12,8 @@ import (
 )
 
 func TestAsNatsClient(t *testing.T) {
-	nc, err := nats.Connect("localhost:4222",
+	IP := GetLocalIP()
+	nc, err := nats.Connect(fmt.Sprintf("%s:4222", IP),
 		nats.Name("exprep-service"),
 		nats.MaxReconnects(-1),
 	)

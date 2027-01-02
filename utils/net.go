@@ -10,6 +10,17 @@ import (
 	"time"
 )
 
+func GetLocalIP() string {
+	conn, err := net.Dial("udp4", "8.8.8.8:80")
+	if err != nil {
+		panic(err)
+	}
+	defer conn.Close()
+	ip := conn.LocalAddr().(*net.UDPAddr).IP
+	// fmt.Println(ip.String())
+	return ip.String()
+}
+
 // isTCPPortOpen 尝试建立 TCP 连接以判断指定端口是否正常监听
 func isTCPPortOpen(host string, port int, timeout time.Duration) bool {
 	// net.JoinHostPort 自动兼容 IPv4 ("127.0.0.1:80") 和 IPv6 ("[::1]:80")

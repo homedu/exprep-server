@@ -2,6 +2,7 @@ package main
 
 import (
 	"errors"
+	"fmt"
 	"log"
 	"net/http"
 	"time"
@@ -18,7 +19,8 @@ func startUploadServer(addr string) *http.Server {
 	}
 	mux.Handle("GET /download/", getUploadsHandler)
 
-	postUploadHandler, err := mkPostUploadHandler("./uploads/", "http://localhost:8082/download", 100<<20) // 上限 100MB，传 0 表示不限制
+	IP := GetLocalIP()
+	postUploadHandler, err := mkPostUploadHandler("./uploads/", fmt.Sprintf("http://%s:8082/download", IP), 100<<20) // 上限 100MB，传 0 表示不限制
 	if err != nil {
 		log.Fatal(err)
 	}

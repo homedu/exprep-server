@@ -71,7 +71,9 @@ NEXT:
 
 func main() {
 
-	nc, err := nats.Connect("localhost:4222",
+	IP := GetLocalIP()
+
+	nc, err := nats.Connect(fmt.Sprintf("%s:4222", IP),
 		nats.Name("exprep-service"),
 		nats.MaxReconnects(-1),
 	)
@@ -137,12 +139,12 @@ func main() {
 	//////////////////////////////////////////////////////////////
 
 	subInfoSvr := startSubInfoServer(":8081", mCfgNatsSub)
-	log.Println("GET  http://localhost:8081/cfg/subjects")
+	log.Printf("GET  http://%s:8081/cfg/subjects\n", IP)
 
 	uploadSvr := startUploadServer(":8082")
-	log.Println("POST http://localhost:8082/api/upload/image")
-	log.Println("POST http://localhost:8082/api/upload/video")
-	log.Println("GET  http://localhost:8082/download/{file}")
+	log.Printf("POST http://%s:8082/api/upload/image\n", IP)
+	log.Printf("POST http://%s:8082/api/upload/video\n", IP)
+	log.Printf("GET  http://%s:8082/download/{file}\n", IP)
 
 	//////////////////////////////////////////////////////////////
 

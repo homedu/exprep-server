@@ -122,8 +122,8 @@ func TestQuizMake(t *testing.T) {
 func TestQuizFetch(t *testing.T) {
 	t.Chdir("..")
 	data, err := json.Marshal(M{
-		"user":  "qmiao",
-		"quiz":  "AZ-900",
+		"user":  "haolin",
+		"quiz":  "wordly-wise-4",
 		"count": 1,
 	})
 	if err != nil {
